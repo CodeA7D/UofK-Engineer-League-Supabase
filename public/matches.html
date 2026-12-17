@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Matches · Engineering League</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body data-page="matches">
+    <header class="page-hero">
+        <div class="container"><span class="kicker">Fixtures & Results</span>
+            <h1>Matches</h1>
+            <p>Every fixture, result and group encounter.</p>
+        </div>
+    </header>
+    <main class="section">
+        <div class="container">
+            <div class="filters"><select id="statusFilter">
+                    <option value="">All statuses</option>
+                    <option>Upcoming</option>
+                    <option>Completed</option>
+                    <option>Cancelled</option>
+                </select><select id="groupFilter">
+                    <option value="">All groups</option>
+                    <option value="A">Group A</option>
+                    <option value="B">Group B</option>
+                    <option value="C">Group C</option>
+                    <option value="D">Group D</option>
+                    <option value="E">Group E</option>
+                    <option value="F">Group F</option>
+                </select><select id="sortFilter">
+                    <option value="earliest">Earliest first</option>
+                    <option value="latest">Latest first</option>
+                </select></div>
+            <div class="section-head">
+                <div><span class="kicker">Next games</span>
+                    <h2>Upcoming Matches</h2>
+                </div>
+            </div>
+            <div class="card-grid" id="upcoming">
+                <div class="loading">Loading matches…</div>
+            </div>
+            <div class="section-head" style="margin-top:50px">
+                <div><span class="kicker">Final scores</span>
+                    <h2>Completed Matches</h2>
+                </div>
+            </div>
+            <div class="card-grid" id="completed">
+                <div class="loading">Loading results…</div>
+            </div>
+        </div>
+    </main>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

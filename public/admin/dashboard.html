@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width">
+    <title>League Admin</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+
+<body class="admin-body">
+    <div class="admin-shell">
+        <aside class="admin-sidebar">
+            <div class="brand"><img class="brand-mark" src="../assets/images/faculty-engineering-shield.jpg"
+                    alt="Faculty of Engineering shield">
+                <div>DOURI <span>HANDASA</span></div>
+            </div>
+            <nav class="admin-nav"><button class="active" data-panel="overview">◫ Dashboard</button><button
+                    data-panel="teams">♟ Teams</button><button data-panel="players">◎ Players</button><button
+                    data-panel="matches">▣ Matches</button><button data-panel="groups">▦ Groups</button></nav>
+        </aside>
+        <main class="admin-main">
+            <header class="admin-top">
+                <div><button class="btn-small admin-mobile" id="menuToggle">☰</button><span
+                        class="kicker">Administration</span>
+                    <h1 id="adminTitle">Dashboard Overview</h1>
+                </div><button class="btn-small" id="logoutBtn">Logout</button>
+            </header>
+            <section class="admin-panel active" id="overview">
+                <div class="admin-grid" id="overviewStats"></div>
+            </section>
+            <section class="admin-panel" id="teams">
+                <div class="admin-toolbar">
+                    <h2>Team Management</h2><button class="btn btn-primary" data-add="team">+ Add Team</button>
+                </div>
+                <div style="overflow:auto">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Team</th>
+                                <th>Faculty</th>
+                                <th>Group</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teamRows"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="admin-panel" id="players">
+                <div class="admin-toolbar">
+                    <h2>Player Management</h2><button class="btn btn-primary" data-add="player">+ Add Player</button>
+                </div>
+                <div style="overflow:auto">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Player</th>
+                                <th>Team</th>
+                                <th>No.</th>
+                                <th>Position</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="playerRows"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="admin-panel" id="matches">
+                <div class="admin-toolbar">
+                    <h2>Match Management</h2><button class="btn btn-primary" data-add="match">+ Create Match</button>
+                </div>
+                <div style="overflow:auto">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Fixture</th>
+                                <th>Date</th>
+                                <th>Group</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matchRows"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="admin-panel" id="groups">
+                <div class="admin-toolbar">
+                    <h2>Fixed Tournament Groups</h2>
+                </div>
+                <div class="groups-grid" id="groupRows"></div>
+            </section>
+        </main>
+    </div>
+    <div class="modal-backdrop" id="modal">
+        <div class="modal">
+            <h2 id="modalTitle"></h2>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+    <div id="toast" class="toast" hidden></div>
+    <script src="admin.js"></script>
+</body>
+
+</html>

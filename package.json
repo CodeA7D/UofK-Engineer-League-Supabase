@@ -1,0 +1,22 @@
+{
+    "name": "engineering-league",
+    "version": "1.0.0",
+    "description": "University Engineering Football League",
+    "main": "server.js",
+    "scripts": {
+        "start": "node server.js",
+        "dev": "node server.js",
+        "seed": "node server/database/seed.js",
+        "migrate:postgres": "node scripts/migrate-sqlite-to-postgres.js",
+        "verify:postgres": "node scripts/verify-postgres.js"
+    },
+    "dependencies": {
+        "@supabase/supabase-js": "^2.120.1",
+        "bcryptjs": "^3.0.2",
+        "express": "^5.1.0",
+        "express-session": "^1.18.2",
+        "multer": "^2.0.2",
+        "pg": "^8.23.1",
+        "sqlite3": "^5.1.7"
+    }
+}
