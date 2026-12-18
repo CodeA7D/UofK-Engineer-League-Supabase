@@ -38,7 +38,8 @@ router.get('/players', async (req, res, next) => {
           COALESCE(SUM(CASE WHEN m.status='Completed' THEN g.goal_count ELSE 0 END),0) goals
           FROM players p JOIN teams t ON t.id=p.team_id JOIN faculties f ON f.id=t.faculty_id
           LEFT JOIN goals g ON g.player_id=p.id LEFT JOIN matches m ON m.id=g.match_id
-          GROUP BY p.id ORDER BY t.name,p.jersey_number,p.full_name`);
+          GROUP BY p.id,p.full_name,p.photo,p.position,p.jersey_number,t.id,t.name,t.logo,f.name
+          ORDER BY t.name,p.jersey_number,p.full_name`);
         res.json(players);
     } catch (e) { next(e); }
 });
