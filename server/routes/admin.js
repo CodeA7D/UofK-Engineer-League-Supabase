@@ -55,6 +55,14 @@ router.put('/teams/:id', upload.single('logo'), async (req, res, next) => {
 router.delete('/teams/:id', async (req, res, next) => { try { const team = await db.get('SELECT logo FROM teams WHERE id=?', [req.params.id]); await db.run('DELETE FROM teams WHERE id=?', [req.params.id]); await deleteUploadedFile(team?.logo); res.json({ ok: true }) } catch (e) { next(e) } });
 
 router.get('/players', async (req, res, next) => { try { res.json(await db.all(`SELECT p.*,t.name team,t.logo FROM players p JOIN teams t ON t.id=p.team_id ORDER BY t.name,p.jersey_number`)) } catch (e) { next(e) } });
+router.delete('/players', async (req, res, next) => {
+    try {
+        const players = await db.all('SELECT photo FROM players WHERE photo IS NOT NULL');
+        await db.run('DELETE FROM players');
+        await Promise.all(players.map(player => deleteUploadedFile(player.photo)));
+        res.json({ ok: true });
+    } catch (e) { next(e); }
+});
 router.post('/players', upload.single('photo'), async (req, res, next) => {
     try {
         const { team_id, full_name, jersey_number, position } = req.body; if (!team_id || !full_name || !jersey_number || !['GK', 'DF', 'MF', 'FW'].includes(position)) throw Object.assign(new Error('Valid team, name, jersey number and position are required'), { status: 400 });
