@@ -71,7 +71,7 @@ The application uses SQLite when `DATABASE_URL` is not set. Set `DATABASE_URL` t
 
 1. Create a free Supabase project.
 2. Open Supabase SQL Editor and run `supabase/schema.sql`.
-3. Create a public Storage bucket named `league-images`, or use a different name and set `SUPABASE_STORAGE_BUCKET`.
+3. The app creates a public Storage bucket named `league-images` on the first image upload. The Supabase service-role key must be allowed to manage Storage buckets. To use a different bucket, set `SUPABASE_STORAGE_BUCKET` to its name; the app creates that bucket as well.
 4. Copy the project URL and service-role key. The service-role key is server-only and must never be placed in public JavaScript or GitHub.
 
 ### 2. Get the database connection string

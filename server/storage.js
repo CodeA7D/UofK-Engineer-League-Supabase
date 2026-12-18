@@ -18,6 +18,7 @@ const storageBucket = process.env.SUPABASE_STORAGE_BUCKET || 'league-images';
 const supabase = supabaseUrl && supabaseKey
     ? createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false } })
     : null;
+let storageBucketReady;
 
 function safeFilename(originalName) {
     return (originalName || 'upload')
@@ -26,10 +27,38 @@ function safeFilename(originalName) {
         .slice(0, 180);
 }
 
+async function ensureStorageBucket() {
+    if (!supabase) return;
+    if (!storageBucketReady) {
+        storageBucketReady = (async () => {
+            const { data: buckets, error: listError } = await supabase.storage.listBuckets();
+            if (listError) throw new Error(`Unable to check Supabase storage buckets: ${listError.message}`);
+            if (buckets.some(bucket => bucket.name === storageBucket)) return;
+
+            const { error: createError } = await supabase.storage.createBucket(storageBucket, {
+                public: true,
+                fileSizeLimit: 5 * 1024 * 1024,
+                allowedMimeTypes: ['image/*']
+            });
+            if (!createError) return;
+
+            const { data: currentBuckets, error: retryError } = await supabase.storage.listBuckets();
+            if (retryError || !currentBuckets.some(bucket => bucket.name === storageBucket)) {
+                throw new Error(`Unable to create Supabase storage bucket "${storageBucket}": ${createError.message}`);
+            }
+        })().catch(error => {
+            storageBucketReady = null;
+            throw error;
+        });
+    }
+    await storageBucketReady;
+}
+
 async function saveUploadedFile(file, folder) {
     if (!file) return null;
 
     if (supabase) {
+        await ensureStorageBucket();
         const filename = `${Date.now()}-${safeFilename(file.originalname)}`;
         const objectPath = `${folder}/${filename}`;
         const { error } = await supabase.storage
