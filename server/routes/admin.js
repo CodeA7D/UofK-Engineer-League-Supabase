@@ -14,7 +14,10 @@ const upload = multer({
             filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_'))
         }),
     limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (req, file, cb) => cb(null, /^image\//.test(file.mimetype))
+    fileFilter: (req, file, cb) => {
+        if (/^image\//.test(file.mimetype)) return cb(null, true);
+        cb(Object.assign(new Error('Only image files are allowed'), { status: 415 }));
+    }
 });
 
 router.get('/overview', async (req, res, next) => {
@@ -41,18 +44,19 @@ router.post('/teams', upload.single('logo'), async (req, res, next) => {
 router.put('/teams/:id', upload.single('logo'), async (req, res, next) => {
     try {
         const { name, faculty_id, group_id, description } = req.body; if (!name || !faculty_id) throw Object.assign(new Error('Name and faculty are required'), { status: 400 });
+        const existingTeam = await db.get('SELECT id,logo FROM teams WHERE id=?', [req.params.id]);
+        if (!existingTeam) return res.status(404).json({ error: 'Team not found' });
         if (group_id) { const g = await db.get('SELECT id FROM groups WHERE id=?', [group_id]); if (!g) throw Object.assign(new Error('Invalid group'), { status: 400 }); }
         if (req.file) {
-            const existing = await db.get('SELECT logo FROM teams WHERE id=?', [req.params.id]);
             const logoUrl = await saveUploadedFile(req.file, 'teams');
             await db.run('UPDATE teams SET name=?,faculty_id=?,group_id=?,logo=?,description=? WHERE id=?', [name.trim(), faculty_id, group_id || null, logoUrl, description || '', req.params.id]);
-            await deleteUploadedFile(existing?.logo);
+            await deleteUploadedFile(existingTeam.logo);
         }
         else await db.run('UPDATE teams SET name=?,faculty_id=?,group_id=?,description=? WHERE id=?', [name.trim(), faculty_id, group_id || null, description || '', req.params.id]);
         res.json({ ok: true });
     } catch (e) { next(e) }
 });
-router.delete('/teams/:id', async (req, res, next) => { try { const team = await db.get('SELECT logo FROM teams WHERE id=?', [req.params.id]); await db.run('DELETE FROM teams WHERE id=?', [req.params.id]); await deleteUploadedFile(team?.logo); res.json({ ok: true }) } catch (e) { next(e) } });
+router.delete('/teams/:id', async (req, res, next) => { try { const team = await db.get('SELECT logo FROM teams WHERE id=?', [req.params.id]); if (!team) return res.status(404).json({ error: 'Team not found' }); await db.run('DELETE FROM teams WHERE id=?', [req.params.id]); await deleteUploadedFile(team.logo); res.json({ ok: true }) } catch (e) { next(e) } });
 
 router.get('/players', async (req, res, next) => { try { res.json(await db.all(`SELECT p.*,t.name team,t.logo FROM players p JOIN teams t ON t.id=p.team_id ORDER BY t.name,p.jersey_number`)) } catch (e) { next(e) } });
 router.delete('/players', async (req, res, next) => {
@@ -66,6 +70,8 @@ router.delete('/players', async (req, res, next) => {
 router.post('/players', upload.single('photo'), async (req, res, next) => {
     try {
         const { team_id, full_name, jersey_number, position } = req.body; if (!team_id || !full_name || !jersey_number || !['GK', 'DF', 'MF', 'FW'].includes(position)) throw Object.assign(new Error('Valid team, name, jersey number and position are required'), { status: 400 });
+        const duplicate = await db.get('SELECT id FROM players WHERE team_id=? AND jersey_number=?', [team_id, Number(jersey_number)]);
+        if (duplicate) throw Object.assign(new Error('This jersey number is already used by this team'), { status: 409 });
         const photoUrl = await saveUploadedFile(req.file, 'players');
         const r = await db.run('INSERT INTO players(team_id,full_name,jersey_number,position,photo) VALUES(?,?,?,?,?) RETURNING id', [team_id, full_name.trim(), Number(jersey_number), position, photoUrl]); res.status(201).json({ id: r.id });
     } catch (e) { next(e) }
@@ -82,12 +88,13 @@ router.put('/players/:id', upload.single('photo'), async (req, res, next) => {
         else await db.run('UPDATE players SET team_id=?,full_name=?,jersey_number=?,position=? WHERE id=?', [team_id, full_name.trim(), Number(jersey_number), position, req.params.id]); res.json({ ok: true });
     } catch (e) { next(e) }
 });
-router.delete('/players/:id', async (req, res, next) => { try { const player = await db.get('SELECT photo FROM players WHERE id=?', [req.params.id]); await db.run('DELETE FROM players WHERE id=?', [req.params.id]); await deleteUploadedFile(player?.photo); res.json({ ok: true }) } catch (e) { next(e) } });
+router.delete('/players/:id', async (req, res, next) => { try { const player = await db.get('SELECT photo FROM players WHERE id=?', [req.params.id]); if (!player) return res.status(404).json({ error: 'Player not found' }); await db.run('DELETE FROM players WHERE id=?', [req.params.id]); await deleteUploadedFile(player.photo); res.json({ ok: true }) } catch (e) { next(e) } });
 
 router.get('/matches', async (req, res, next) => { try { res.json(await db.all(`SELECT m.*,ht.name home_team,at.name away_team,g.name "group" FROM matches m JOIN teams ht ON ht.id=m.home_team_id JOIN teams at ON at.id=m.away_team_id LEFT JOIN groups g ON g.id=m.group_id ORDER BY m.match_date DESC,m.match_time DESC`)) } catch (e) { next(e) } });
 router.post('/matches', async (req, res, next) => {
     try {
-        const { home_team_id, away_team_id, group_id, match_date, match_time, status, home_score, away_score, goals = [], man_of_match_player_id } = req.body;
+        const { home_team_id, away_team_id, group_id, match_date, match_time, status, home_score, away_score, goals = [] } = req.body;
+        const man_of_match_player_id = req.body.man_of_match_player_id ?? req.body.man_of_the_match_player_id;
         if (!home_team_id || !away_team_id || Number(home_team_id) == Number(away_team_id)) throw Object.assign(new Error('Select two different teams'), { status: 400 });
         if (status === 'Completed' && (home_score === null || home_score === '' || away_score === null || away_score === '')) throw Object.assign(new Error('Enter both scores before completing a match'), { status: 400 });
         if (group_id) { const g = await db.get('SELECT id FROM groups WHERE id=?', [group_id]); if (!g) throw Object.assign(new Error('Invalid group'), { status: 400 }); }
@@ -100,7 +107,8 @@ router.post('/matches', async (req, res, next) => {
 });
 router.put('/matches/:id', async (req, res, next) => {
     try {
-        const { home_team_id, away_team_id, group_id, match_date, match_time, status, home_score, away_score, goals = [], man_of_match_player_id } = req.body;
+        const { home_team_id, away_team_id, group_id, match_date, match_time, status, home_score, away_score, goals = [] } = req.body;
+        const man_of_match_player_id = req.body.man_of_match_player_id ?? req.body.man_of_the_match_player_id;
         if (!home_team_id || !away_team_id || Number(home_team_id) == Number(away_team_id)) throw Object.assign(new Error('Select two different teams'), { status: 400 });
         if (status === 'Completed' && (home_score === null || home_score === '' || away_score === null || away_score === '')) throw Object.assign(new Error('Enter both scores before completing a match'), { status: 400 });
         await db.transaction([async () => {

@@ -76,7 +76,14 @@ async function saveUploadedFile(file, folder) {
 }
 
 async function deleteUploadedFile(imageUrl) {
-    if (!supabase || !imageUrl) return;
+    if (!imageUrl) return;
+    if (!supabase) {
+        if (!imageUrl.startsWith('/uploads/')) return;
+        const filename = path.basename(imageUrl);
+        const localPath = path.join(uploadDir, filename);
+        await fs.promises.rm(localPath, { force: true });
+        return;
+    }
     const marker = `/storage/v1/object/public/${storageBucket}/`;
     const markerIndex = imageUrl.indexOf(marker);
     if (markerIndex === -1) return;

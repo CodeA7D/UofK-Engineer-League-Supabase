@@ -6,6 +6,7 @@
     "scripts": {
         "start": "node server.js",
         "dev": "node server.js",
+        "test:qa": "node --test",
         "seed": "node server/database/seed.js",
         "migrate:postgres": "node scripts/migrate-sqlite-to-postgres.js",
         "verify:postgres": "node scripts/verify-postgres.js"

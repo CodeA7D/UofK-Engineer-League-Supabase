@@ -31,7 +31,11 @@ app.get('/api/health', (req, res) => res.json({ ok: true }));
 
 app.use((err, req, res, next) => {
     console.error(err);
-    res.status(err.status || 500).json({ error: err.message || 'Server error' });
+    let status = err.status || 500;
+    if (err.code === 'LIMIT_FILE_SIZE') status = 413;
+    if (err.code === 'LIMIT_UNEXPECTED_FILE') status = 400;
+    if (err.code === '23505' || (typeof err.code === 'string' && err.code.startsWith('SQLITE_CONSTRAINT'))) status = 409;
+    res.status(status).json({ error: err.message || 'Server error' });
 });
 
 async function start() {
